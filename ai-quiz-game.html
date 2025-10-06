@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🌸 AI Quiz Game 🎮✨</title>
+  <style>
+    body {
+      font-family: "Segoe UI", sans-serif;
+      background: linear-gradient(to bottom, #ffe6f2, #d6f0ff);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+      color: #444;
+      text-align: center;
+      transition: all 0.3s ease;
+    }
+    .quiz-container {
+      background: rgba(255, 255, 255, 0.85);
+      padding: 20px 30px;
+      border-radius: 20px;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+      width: 90%;
+      max-width: 400px;
+      animation: fadeIn 0.6s ease;
+    }
+    h1 {
+      color: #ff66b2;
+      margin-bottom: 20px;
+      font-size: 1.8em;
+    }
+    .question {
+      font-weight: 600;
+      margin-bottom: 15px;
+    }
+    .options button {
+      width: 100%;
+      margin: 6px 0;
+      padding: 10px;
+      border: none;
+      border-radius: 10px;
+      background-color: #fff;
+      cursor: pointer;
+      font-size: 1em;
+      transition: all 0.2s;
+      border: 2px solid transparent;
+    }
+    .options button:hover {
+      background-color: #ffe6f2;
+    }
+    .options button.correct {
+      background-color: #b3ffd9;
+      border-color: #00cc66;
+    }
+    .options button.wrong {
+      background-color: #ffd6cc;
+      border-color: #ff6666;
+    }
+    .feedback {
+      margin-top: 10px;
+      font-weight: bold;
+      color: #ff66b2;
+      min-height: 40px;
+      transition: opacity 0.3s ease;
+    }
+    .next-btn, .restart-btn {
+      margin-top: 15px;
+      background-color: #66ccff;
+      color: white;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 20px;
+      font-size: 1em;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+    .next-btn:hover, .restart-btn:hover {
+      background-color: #33bbff;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .result {
+      font-size: 1.2em;
+      color: #ff66b2;
+    }
+  </style>
+</head>
+<body>
+  <div class="quiz-container">
+    <h1>🌸 AI Quiz Game 🎮✨</h1>
+    <div id="quiz"></div>
+    <div class="feedback" id="feedback"></div>
+    <button class="next-btn" id="nextBtn" style="display:none;">➡️ ถัดไป</button>
+    <button class="restart-btn" id="restartBtn" style="display:none;">🔄 เล่นใหม่อีกครั้ง</button>
+  </div>
+
+  <audio id="correctSound" src="https://cdn.pixabay.com/download/audio/2022/03/15/audio_f40d20bb2e.mp3"></audio>
+  <audio id="wrongSound" src="https://cdn.pixabay.com/download/audio/2022/03/15/audio_26dc1656e3.mp3"></audio>
+  <audio id="endSound" src="https://cdn.pixabay.com/download/audio/2022/03/15/audio_ef1c5e7d1c.mp3"></audio>
+
+  <script>
+    const quizData = [
+      {
+        question: "🤖 ปัญญาประดิษฐ์ (AI) คืออะไร?",
+        options: [
+          "A) โปรแกรมที่ทำงานตามคำสั่งเท่านั้น",
+          "B) เทคโนโลยีที่ทำให้เครื่องจักรคิดและเรียนรู้ได้เหมือนมนุษย์",
+          "C) เครื่องมือใช้สำหรับเขียนโปรแกรม",
+          "D) ระบบเก็บข้อมูลขนาดใหญ่"
+        ],
+        answer: 1
+      },
+      {
+        question: "🧠 Machine Learning เป็นสาขาหนึ่งของ AI จริงหรือไม่?",
+        options: ["จริง ✅", "ไม่จริง ❌"],
+        answer: 0
+      },
+      {
+        question: "💡 ตัวอย่างการใช้งาน AI ในชีวิตประจำวันคืออะไร?",
+        options: [
+          "A) ผู้ช่วยเสียง (Voice Assistant)",
+          "B) การทำนายสภาพอากาศ",
+          "C) การจดจำใบหน้าในโทรศัพท์",
+          "D) ถูกทุกข้อ"
+        ],
+        answer: 3
+      },
+      {
+        question: "🎮 AI สามารถเรียนรู้จากข้อมูลที่ได้รับได้ด้วยตนเองหรือไม่?",
+        options: ["ได้ ✨", "ไม่ได้ ❌"],
+        answer: 0
+      },
+      {
+        question: "🌍 เทคโนโลยีใดที่เกี่ยวข้องกับ AI มากที่สุด?",
+        options: [
+          "A) IoT (Internet of Things)",
+          "B) Blockchain",
+          "C) Quantum Computing",
+          "D) ทั้งหมดเกี่ยวข้องในระดับหนึ่ง"
+        ],
+        answer: 3
+      }
+    ];
+
+    let current = 0;
+    let score = 0;
+
+    const quizEl = document.getElementById("quiz");
+    const feedbackEl = document.getElementById("feedback");
+    const nextBtn = document.getElementById("nextBtn");
+    const restartBtn = document.getElementById("restartBtn");
+    const correctSound = document.getElementById("correctSound");
+    const wrongSound = document.getElementById("wrongSound");
+    const endSound = document.getElementById("endSound");
+
+    function loadQuestion() {
+      const q = quizData[current];
+      feedbackEl.textContent = "";
+      nextBtn.style.display = "none";
+      restartBtn.style.display = "none";
+
+      quizEl.innerHTML = `
+        <div class="question">${q.question}</div>
+        <div class="options">
+          ${q.options.map((opt, i) => `<button onclick="selectAnswer(${i})" id="option${i}">${opt}</button>`).join("")}
+        </div>
+      `;
+    }
+
+    function selectAnswer(i) {
+      const q = quizData[current];
+      const buttons = document.querySelectorAll(".options button");
+      buttons.forEach(b => b.disabled = true);
+
+      if (i === q.answer) {
+        score++;
+        document.getElementById(`option${i}`).classList.add("correct");
+        feedbackEl.textContent = "เก่งมาก! 🎉✨";
+        correctSound.play();
+      } else {
+        document.getElementById(`option${i}`).classList.add("wrong");
+        document.getElementById(`option${q.answer}`).classList.add("correct");
+        feedbackEl.textContent = "ใกล้ถูกแล้วนะ ✨ คำตอบที่ถูกคือ: " + q.options[q.answer];
+        wrongSound.play();
+      }
+
+      nextBtn.style.display = "inline-block";
+    }
+
+    nextBtn.addEventListener("click", () => {
+      current++;
+      if (current < quizData.length) {
+        loadQuestion();
+      } else {
+        showResult();
+      }
+    });
+
+    function showResult() {
+      endSound.play();
+      let medal =
+        score === quizData.length ? "🥇 ยอดเยี่ยม! สุดยอดจริงๆ!" :
+        score >= quizData.length * 0.6 ? "🥈 เยี่ยมเลย! อีกนิดเดียวจะสมบูรณ์แบบ!" :
+        "🥉 เก่งมากแล้วนะ! ลองอีกครั้งดูสิ ✨";
+
+      quizEl.innerHTML = `<div class="result">🎉 จบเกมแล้ว! 🌸<br><br>คะแนนของคุณ: <b>${score}</b> / ${quizData.length}<br><br>${medal}</div>`;
+      feedbackEl.textContent = "";
+      nextBtn.style.display = "none";
+      restartBtn.style.display = "inline-block";
+    }
+
+    restartBtn.addEventListener("click", () => {
+      current = 0;
+      score = 0;
+      loadQuestion();
+    });
+
+    loadQuestion();
+  </script>
+</body>
+</html>
